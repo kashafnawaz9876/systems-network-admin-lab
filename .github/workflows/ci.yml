@@ -1,0 +1,22 @@
+name: CI Pipeline 
+on: 
+  push: 
+    branches: [ "main" ] 
+  pull_request: 
+    branches: [ "main" ] 
+jobs: 
+  build-and-test: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - name: Checkout repository 
+        uses: actions/checkout@v4 
+      - name: Validate project files 
+        run: test -f README.md && test -f docker/Dockerfile && test -f app/test_check.sh && ls -la app docker docs 
+      - name: Check secret safely without printing 
+        env: 
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }} 
+        run: if [ -n "$DEPLOY_TOKEN" ]; then echo "DEPLOY_TOKEN secret is configured."; else echo "DEPLOY_TOKEN not set; safe fallback."; fi 
+      - name: Build Docker image 
+        run: docker build -t lab07-ci-app:latest -f docker/Dockerfile app/ 
+      - name: Run basic tests 
+        run: docker run --rm lab07-ci-app:latest 
